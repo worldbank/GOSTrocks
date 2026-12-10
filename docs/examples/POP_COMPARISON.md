@@ -4,8 +4,8 @@ This example documents a Kenya 2025 population comparison between Populace and W
 
 ## Analysis assets
 
-- Notebook: [POP_EXPLORE_Planet_Imagery.ipynb](../../notebooks/POP_COMPARISON/POP_EXPLORE_Planet_Imagery.ipynb)
-- Folder README: [README.md](../../notebooks/POP_COMPARISON/README.md)
+- Notebook: [POP_EXPLORE_Planet_Imagery.ipynb](https://github.com/worldbank/GOSTrocks/blob/main/notebooks/POP_COMPARISON/POP_EXPLORE_Planet_Imagery.ipynb)
+- Folder README: [README.md](https://github.com/worldbank/GOSTrocks/blob/main/notebooks/POP_COMPARISON/README.md)
 
 ## Generated outputs
 
@@ -19,16 +19,7 @@ This example documents a Kenya 2025 population comparison between Populace and W
   - `KEN_populace_2025_h3_level5.csv`
   - `KEN_population_2025_comparison_h3_level5.csv`
 
-## Embedded interactive map
+## Interactive map
 
-```{raw} html
-<iframe
-  src="../../notebooks/POP_COMPARISON/KEN_population_2025_comparison.html"
-  width="100%"
-  height="700"
-  style="border: 1px solid #ddd; border-radius: 6px;"
-  loading="lazy"
-></iframe>
-```
-
-If the embedded map does not display, open it directly: [KEN_population_2025_comparison.html](../../notebooks/POP_COMPARISON/KEN_population_2025_comparison.html).
+Open the generated map directly from the repository:
+[KEN_population_2025_comparison.html](https://github.com/worldbank/GOSTrocks/blob/main/notebooks/POP_COMPARISON/KEN_population_2025_comparison.html).
