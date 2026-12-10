@@ -10,27 +10,26 @@ import tempfile
 import urllib.parse
 import urllib.request
 import warnings
-from io import BytesIO
-from multiprocessing.pool import ThreadPool
-from typing import Any, Callable, Iterable, List, Optional, Tuple
-
 import boto3
-import geopandas as gpd
-import pandas as pd
 import pyproj
 import rasterio
 import requests
 import s2sphere
 import shapely
-import tqdm.notebook
+
+
+import geopandas as gpd
+import pandas as pd
+import numpy as np
 from botocore import UNSIGNED
 from botocore.config import Config
-from google.auth import credentials
 from google.cloud import storage
-from IPython import display
 from rasterio.transform import Affine
 from shapely.geometry import Polygon, box
 from shapely.ops import transform
+from io import BytesIO
+from multiprocessing.pool import ThreadPool
+from typing import Any, Callable, Iterable, List, Optional, Tuple
 
 from . import rasterMisc as rMisc
 
@@ -414,6 +413,89 @@ def get_fathom_vrts(return_df=False):
         return vrt_pd
     return all_vrts
 
+def collapse_fathom_data(aoi, out_folder, 
+        calculate_annual_likelihood=True,
+        flood_thresh = 10,
+        flood_type=["COASTAL", "FLUVIAL", "PLUVIAL"],
+        defence=["DEFENDED"],
+        return_period=["1in5", "1in10", "1in50"],
+        climate_model=["PERCENTILE50"],
+        year=["2020"]
+    ):
+    """ Download fathom data for the prescribed fathom defs, then collapse into a single layer
+
+    Parameters
+    ----------
+    aoi : geopandas.GeoDataFrame
+        Area of interest to clip the Fathom data to, as a GeoDataFrame
+    out_folder : str
+        Path to the folder where the collapsed Fathom data will be saved
+    calculate_annual_likelihood : bool, optional
+        Whether to calculate the annual likelihood of flooding, by default True. Requires thresholding flood data with flood_thres
+    flood_thresh : int, optional
+        Threshold for considering a flood event, by default 10cm
+    flood_type : list of str, optional
+        Types of floods to include, by default ["COASTAL", "FLUVIAL", "PLUVIAL"]
+    defence : list of str, optional
+        Defence scenarios to include, by default ["DEFENDED"]
+    return_period : list of str, optional
+        Return periods to include, by default ["1in5", "1in10", "1in50"]
+    climate_model : list of str, optional
+        Climate models to include, by default ["PERCENTILE50"]
+    year : list of str, optional
+        Years to include, by default ["2020"]
+
+    Returns
+    -------
+    xarray.DataArray
+        Collapsed Fathom data layer
+    """
+    flood_vrts = get_fathom_vrts(True)
+    sel_vrts = flood_vrts.loc[
+        (flood_vrts["FLOOD_TYPE"].isin(flood_type))
+        & (flood_vrts["DEFENCE"].isin(defence))
+        & (flood_vrts["RETURN"].isin(return_period))
+        & (flood_vrts["CLIMATE_MODEL"].isin(climate_model))
+        & (flood_vrts["YEAR"].isin(year))
+    ]   
+
+    likelihood_layers = {}
+    # Iterate over each return period group and process the flood layers
+    for return_period, group in sel_vrts.groupby("RETURN"):
+        all_flood_data = []
+        # Collapse the flood return types into one layer
+        for flood_lyr in group['PATH']:            
+            with rasterio.Env(GDAL_HTTP_UNSAFESSL="YES"):
+                cur_flood_data = rasterio.open(flood_lyr)
+                flood_d, flood_meta = rMisc.clipRaster(cur_flood_data, aoi)
+                all_flood_data.append(flood_d)
+        all_flood_data = np.stack(all_flood_data, axis=0)
+        collapsed_flood_data = np.max(all_flood_data, axis=0)
+        out_flood_file = os.path.join(out_folder, f"collapsed_flood_{return_period}.tif")
+        if not os.path.exists(out_flood_file):
+            with rasterio.open(out_flood_file, "w", **flood_meta) as dst:
+                dst.write(collapsed_flood_data)
+        
+        # Calculate annual likelihood if requested, threshold 
+        if calculate_annual_likelihood:
+            flood_return = int(return_period.replace("1in", ""))
+            flooded = int(collapsed_flood_data > flood_thresh)
+            flooded[flooded > 0] = flooded[flooded > 0] * (1/flood_return)
+            likelihood_layers[return_period] = flooded.copy()
+
+    if calculate_annual_likelihood:
+        try:
+            del combo_flood
+        except NameError:
+            pass
+        for rtrn_lbl, data in likelihood_layers.items():
+            try:
+                combo_flood += data
+            except:
+                combo_flood = data
+
+        with rasterio.open(os.path.join(out_folder, "combo_flood.tif"), "w", **flood_meta) as dst:
+            dst.write(combo_flood)
 
 def get_worldcover(
     df,

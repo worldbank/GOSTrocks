@@ -18,6 +18,7 @@ project:
     - title: Examples
       children:
         - file: examples/GOSTrocks_Usage.ipynb
+        - file: examples/POP_COMPARISON.md
         # - file: examples/dataMisc_exploration.ipynb
         # - file: examples/mapMisc_exploration.ipynb
         # - file: examples/ACLED_Explore_Access.ipynb

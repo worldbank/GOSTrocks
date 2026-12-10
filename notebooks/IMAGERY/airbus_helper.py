@@ -1,6 +1,7 @@
 import json
 import os
 import requests
+import time
 
 import pandas as pd
 import geopandas as gpd
@@ -9,6 +10,52 @@ from datetime import datetime
 from pathlib import Path
 from shapely.geometry import shape
 
+from pathlib import Path
+
+
+def download_resumable(url, destination, headers, retries=5):
+    destination = Path(destination)
+    partial = destination.with_suffix(destination.suffix + ".part")
+
+    for attempt in range(retries):
+        offset = partial.stat().st_size if partial.exists() else 0
+        request_headers = dict(headers)
+        if offset:
+            request_headers["Range"] = f"bytes={offset}-"
+
+        try:
+            with requests.get(
+                url, headers=request_headers, stream=True, timeout=(30, 180)
+            ) as response:
+                content_range = response.headers.get("Content-Range", "")
+
+                if offset and response.status_code == 206:
+                    if not content_range.startswith(f"bytes {offset}-"):
+                        raise RuntimeError(f"Unexpected Content-Range: {content_range}")
+                    total_size = int(content_range.rsplit("/", 1)[1])
+                    mode = "ab"
+                else:
+                    response.raise_for_status()
+                    offset = 0
+                    mode = "wb"
+                    length = response.headers.get("Content-Length")
+                    total_size = int(length) if length else None
+
+                with partial.open(mode) as output:
+                    for chunk in response.iter_content(chunk_size=1024 * 1024):
+                        if chunk:
+                            output.write(chunk)
+
+            if total_size is not None and partial.stat().st_size != total_size:
+                raise IOError("Download is incomplete; retrying from the saved offset")
+
+            partial.replace(destination)
+            return
+
+        except (requests.RequestException, OSError, RuntimeError):
+            if attempt == retries - 1:
+                raise
+            time.sleep(min(2**attempt, 30))
 
 def get_api_key(key_name: str, file_path: str = "api_keys.json") -> str:
     """
