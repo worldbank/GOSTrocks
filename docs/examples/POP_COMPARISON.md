@@ -19,6 +19,20 @@ This example documents a Kenya 2025 population comparison between Populace and W
   - `KEN_populace_2025_h3_level5.csv`
   - `KEN_population_2025_comparison_h3_level5.csv`
 
+## Nairobi-area maps
+
+These H3 level 6 maps show cells whose centers are within approximately 80 km of Nairobi. Differences are Populace minus WorldPop.
+
+![Nairobi-area population difference between Populace and WorldPop](../../notebooks/POP_COMPARISON/KEN_population_2025_comparison_nairobi_static.png)
+
+The percentage map uses WorldPop as the baseline, excludes cells below one person, and clips the displayed scale to ±200%.
+
+![Nairobi-area percentage difference relative to WorldPop](../../notebooks/POP_COMPARISON/KEN_population_2025_comparison_nairobi_pct_change_static.png)
+
+The following maps show the source raster values on linear, separately scaled color ranges; the colors are not directly comparable between datasets.
+
+![Raw WorldPop and Populace raster values around Nairobi](../../notebooks/POP_COMPARISON/KEN_worldpop_vs_populace_nairobi_raw_raster_side_by_side.png)
+
 ## Interactive map
 
 Open the generated map directly from the repository:

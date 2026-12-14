@@ -10,6 +10,7 @@ using H3 aggregation over Kenya and exported comparison outputs.
 ## Main notebook
 
 - `POP_EXPLORE_Planet_Imagery.ipynb`
+- `pop_comparison_mapping.py` (reusable mapping and H3 aggregation helpers)
 
 The notebook:
 
@@ -31,7 +32,7 @@ The notebook:
 
 ## Running the analysis
 
-Run the notebook from within the `GOSTrocks` repository so the output directory auto-detection works as intended (`notebooks/POP_COMPARISON`).
+Run the notebook from within the `GOSTrocks` repository so the output directory auto-detection works as intended (`notebooks/POP_COMPARISON`). Keep `pop_comparison_mapping.py` alongside the notebook; it supplies the H3 aggregation and interactive map layers.
 
 Update the two input paths in the notebook to your local data locations:
 
